@@ -934,10 +934,12 @@ $('edit').onclick = () => {
 // share sheet there (Save to Files, AirDrop, Mail). Elsewhere, download it.
 $('export').onclick = () => saveFile(new File([JSON.stringify(state, null, 2)], 'scanpad.json', { type: 'application/json' }));
 
-// Phones get the share sheet (Save to Files, Photos, AirDrop); computers get a download.
+// iPhones and iPads get the share sheet (Save to Files, Photos, AirDrop); everything else
+// downloads. Touchscreen PCs used to get the share sheet too, and Edge's refuses some
+// files with "Permission denied".
+const APPLE_TOUCH = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
 async function saveFile(file) {
-  // Desktop Chrome can share files too, but a computer user expects a download.
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+  if (APPLE_TOUCH && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); }
     catch (e) { if (e.name !== 'AbortError') toast(`Saving failed: ${e.message}`); }
     return;
